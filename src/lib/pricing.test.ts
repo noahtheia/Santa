@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mockCatalog } from "./gifts/catalog";
+import { MAX_BUDGET_CENTS, MIN_BUDGET_CENTS } from "./schema";
 import {
   maxSubtotalWithinBudget,
   priceFor,
@@ -39,7 +40,7 @@ describe("maxSubtotalWithinBudget", () => {
   });
 
   it("is the largest subtotal that fits, for every allowed budget", () => {
-    for (let budget = 100; budget <= 50_000; budget++) {
+    for (let budget = MIN_BUDGET_CENTS; budget <= MAX_BUDGET_CENTS; budget++) {
       const s = maxSubtotalWithinBudget(budget);
       expect(s + serviceFeeCents(s)).toBeLessThanOrEqual(budget);
       expect(s + 1 + serviceFeeCents(s + 1)).toBeGreaterThan(budget);
@@ -49,7 +50,7 @@ describe("maxSubtotalWithinBudget", () => {
 
 describe("catalog + pricing", () => {
   it("never offers a gift whose total with the fee exceeds the budget", async () => {
-    for (const budget of [100, 500, 1000, 1995, 2000, 2500, 5000]) {
+    for (const budget of [MIN_BUDGET_CENTS, 3000, 5000, 10_000, MAX_BUDGET_CENTS]) {
       const items = await mockCatalog.search({
         interests: [],
         avoid: "",
@@ -61,5 +62,27 @@ describe("catalog + pricing", () => {
         expect(priceFor(item).totalCents).toBeLessThanOrEqual(budget);
       }
     }
+  });
+
+  it("always has physical gifts at the minimum budget, so no email is required", async () => {
+    const items = await mockCatalog.search({
+      interests: [],
+      avoid: "",
+      maxSubtotalCents: maxSubtotalWithinBudget(MIN_BUDGET_CENTS),
+      allowDigital: false,
+      limit: 100,
+    });
+    expect(items.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it("has nothing so cheap it would waste a minimum budget", async () => {
+    const items = await mockCatalog.search({
+      interests: [],
+      avoid: "",
+      maxSubtotalCents: Infinity,
+      allowDigital: true,
+      limit: 1000,
+    });
+    for (const item of items) expect(priceFor(item).totalCents, item.id).toBeGreaterThanOrEqual(500);
   });
 });

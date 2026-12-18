@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { GiftIcon } from "@/components/ui";
 import { SERVICE_FEE_LABEL } from "@/lib/pricing";
+import { MIN_BUDGET_CENTS } from "@/lib/schema";
 
 const STEPS = [
   {
@@ -9,7 +10,7 @@ const STEPS = [
   },
   {
     title: "Set a budget",
-    body: `Start at $1. You're never charged more than you set, with shipping and our ${SERVICE_FEE_LABEL} service fee included.`,
+    body: `Budgets start at $${MIN_BUDGET_CENTS / 100}. You're never charged more than you set, with shipping and our ${SERVICE_FEE_LABEL} service fee included.`,
   },
   {
     title: "Add a card",

@@ -59,10 +59,9 @@ export function conflictsWithAvoid(item: GiftItem, avoid: string): boolean {
  * end without a fulfillment partner. Nothing here is a real product listing.
  */
 const MOCK_ITEMS: GiftItem[] = [
-  // Digital gifts: the only things that fit a ~$1 budget once shipping is counted.
-  { id: "donation-1", title: "A $1 donation in their name", description: "A donation to a cause matched to their interests, with a card telling them about it.", priceCents: 100, shippingCents: 0, kind: "digital", tags: ["giving", "charity", "animals", "environment", "community", "anyone"] },
-  { id: "ecard", title: "Animated holiday e-card", description: "A festive animated card delivered by email with your Secret Santa note.", priceCents: 75, shippingCents: 0, kind: "digital", tags: ["holiday", "anyone"] },
-  { id: "ebook-classic", title: "A classic e-book", description: "A beautifully formatted edition of a classic novel, matched to their taste.", priceCents: 99, shippingCents: 0, kind: "digital", tags: ["books", "reading", "literature", "classics"] },
+  // Digital gifts, delivered by email (only offered when an email is given).
+  { id: "donation-20", title: "A $20 donation in their name", description: "A donation to a cause matched to their interests, with a card telling them about it.", priceCents: 2000, shippingCents: 0, kind: "digital", tags: ["giving", "charity", "animals", "environment", "community"] },
+  { id: "ebook-bundle", title: "E-book bundle", description: "Three e-books picked to match their taste, delivered by email.", priceCents: 1800, shippingCents: 0, kind: "digital", tags: ["books", "reading", "literature", "classics", "fiction"] },
 
   // Physical gifts
   { id: "stickers", title: "Illustrated sticker pack", description: "A pack of weatherproof vinyl stickers for laptops and water bottles.", priceCents: 600, shippingCents: 150, kind: "physical", tags: ["art", "laptops", "anyone"] },

@@ -1,13 +1,11 @@
 "use client";
 
 import { SERVICE_FEE_LABEL } from "@/lib/pricing";
+import { MIN_BUDGET_CENTS } from "@/lib/schema";
 import { cx, Field } from "../ui";
 import type { Errors } from "./draft";
 
-const QUICK_PICKS = ["1", "10", "25", "50"];
-
-/** Below this, shipping alone usually costs more than the budget. */
-const LOW_BUDGET_DOLLARS = 8;
+const QUICK_PICKS = ["25", "35", "50", "100"];
 
 export function BudgetStep({
   budget,
@@ -18,9 +16,6 @@ export function BudgetStep({
   onChange: (budget: string) => void;
   errors: Errors;
 }) {
-  const dollars = Number(budget);
-  const isLow = Number.isFinite(dollars) && dollars > 0 && dollars < LOW_BUDGET_DOLLARS;
-
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -31,7 +26,12 @@ export function BudgetStep({
         </p>
       </div>
 
-      <Field label="Budget (USD)" htmlFor="budget" error={errors.budget}>
+      <Field
+        label="Budget (USD)"
+        htmlFor="budget"
+        error={errors.budget}
+        hint={`The minimum is $${MIN_BUDGET_CENTS / 100}.`}
+      >
         <div className="relative max-w-48">
           <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-ink-muted">
             $
@@ -65,17 +65,6 @@ export function BudgetStep({
           </button>
         ))}
       </div>
-
-      {isLow && (
-        <div className="rounded-2xl border border-gold/40 bg-gold/10 p-4 text-sm leading-6 text-ink">
-          <p className="font-semibold">Heads up: small budgets mean digital gifts.</p>
-          <p>
-            Shipping a physical package usually costs more than ${LOW_BUDGET_DOLLARS} on its own, so
-            at this budget Santa will pick something delivered by email, like a donation in their name
-            or an e-book. Add the recipient&apos;s email on the next step.
-          </p>
-        </div>
-      )}
     </div>
   );
 }

@@ -39,7 +39,7 @@ Wizard (browser)                         Server
    optional social media ─ POST /api/social/analyze ──▶ Claude reads public links
                         └─ popup /api/connect/spotify ──▶ OAuth, read top artists
    (suggested interests are only kept if the user adds them)
-2. Budget (min $1, shipping included)
+2. Budget ($25 to $500, shipping included)
 3. Delivery address, email, note
 4. Card  ──── POST /api/payments/setup-intent ──▶ Stripe SetupIntent
           ◀── confirm card in Stripe Elements
@@ -169,18 +169,20 @@ src/
 - **Shared rate limiting.** Move `src/lib/rate-limit.ts` to Redis or similar
   once the app runs on more than one instance.
 - **Sales tax.** The charge is currently item + shipping + service fee, with no tax.
-- **Processing costs on small orders.** Stripe's own per-charge fee can exceed
-  a 5% service fee on very small orders (see "About the $1 budget").
+- **Margins.** At the minimum budget the 5% fee is about the same as Stripe's
+  processing cost (see "About the $25 minimum").
 
-## About the $1 budget
+## About the $25 minimum
 
-A physical package costs several dollars to ship, so at very small budgets
-Santa can only choose digital gifts (delivered by email), like a donation in
-the recipient's name. The wizard warns about this, and if no email is given
-the run fails with a clear message instead of overspending. With the 5% fee
-included, a $1 budget leaves 95¢ for the gift.
+Budgets run from $25 to $500 (`MIN_BUDGET_CENTS` and `MAX_BUDGET_CENTS` in
+`src/lib/schema.ts`; the wizard, API and landing page all follow them).
 
-Stripe charges its own processing fee on every payment, typically a
-percentage plus a fixed amount per charge. On a ~$1 order that fixed part
-alone is several times the 5% service fee, so tiny orders lose money unless
-there's a minimum fee or a higher minimum budget.
+Stripe charges its own processing fee on every payment: a percentage plus a
+fixed amount per charge. On small orders the fixed part is more than the 5%
+service fee, so the minimum keeps orders large enough for the fee to roughly
+cover processing. At $25 there is always a physical gift that fits, so the
+recipient's email is only needed for digital gifts.
+
+The budget is a cap, not a target: people are charged for what Santa actually
+spends plus the fee, so a $25 budget can still produce a smaller charge (for
+example, a $14 gift with $5 shipping is $19.95 all in).

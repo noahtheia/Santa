@@ -5,8 +5,11 @@ import { z } from "zod";
  * so the server never trusts the browser but both agree on the shape.
  */
 
-export const MIN_BUDGET_CENTS = 100; // $1
+/** $25. Below this, card processing costs eat most of the service fee. */
+export const MIN_BUDGET_CENTS = 2_500;
 export const MAX_BUDGET_CENTS = 50_000; // $500
+export const MIN_BUDGET_MESSAGE = `The minimum budget is $${MIN_BUDGET_CENTS / 100}`;
+export const MAX_BUDGET_MESSAGE = `The maximum budget is $${MAX_BUDGET_CENTS / 100}`;
 
 export const RELATIONSHIPS = [
   "myself",
@@ -64,8 +67,8 @@ export const CreateSantaSchema = z.object({
   budgetCents: z
     .number()
     .int()
-    .min(MIN_BUDGET_CENTS, "The minimum budget is $1")
-    .max(MAX_BUDGET_CENTS, "The maximum budget is $500"),
+    .min(MIN_BUDGET_CENTS, MIN_BUDGET_MESSAGE)
+    .max(MAX_BUDGET_CENTS, MAX_BUDGET_MESSAGE),
   shipTo: ShippingAddressSchema,
   message: z.string().trim().max(300).default(""),
   /** Hide the gift from the person who set this up until it arrives. */

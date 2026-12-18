@@ -1,7 +1,9 @@
 import type { z } from "zod";
 import {
   MAX_BUDGET_CENTS,
+  MAX_BUDGET_MESSAGE,
   MIN_BUDGET_CENTS,
+  MIN_BUDGET_MESSAGE,
   RecipientProfileSchema,
   ShippingAddressSchema,
   type CreateSantaInput,
@@ -28,7 +30,7 @@ export const STEPS = ["Recipient", "Budget", "Delivery", "Payment", "Review"] as
 export function emptyDraft(payment: PaymentInput | null): Draft {
   return {
     recipient: { name: "", relationship: "friend", interests: [], about: "", avoid: "" },
-    budget: "1",
+    budget: String(MIN_BUDGET_CENTS / 100),
     shipTo: {
       name: "",
       line1: "",
@@ -68,8 +70,8 @@ export function validateStep(step: number, draft: Draft): Errors {
     case "Budget": {
       const cents = budgetCents(draft);
       if (cents === null) return { budget: "Enter a budget in dollars" };
-      if (cents < MIN_BUDGET_CENTS) return { budget: "The minimum budget is $1" };
-      if (cents > MAX_BUDGET_CENTS) return { budget: "The maximum budget is $500" };
+      if (cents < MIN_BUDGET_CENTS) return { budget: MIN_BUDGET_MESSAGE };
+      if (cents > MAX_BUDGET_CENTS) return { budget: MAX_BUDGET_MESSAGE };
       return {};
     }
     case "Delivery":
