@@ -10,13 +10,16 @@ import { budgetCents, emptyDraft, STEPS, toRequest, validateStep, type Draft, ty
 import { PaymentStep } from "./PaymentStep";
 import { RecipientStep } from "./RecipientStep";
 import { ReviewStep } from "./ReviewStep";
+import type { SocialConfig } from "./SocialPanel";
 
 export function SantaWizard({
   paymentMode,
   publishableKey,
+  social,
 }: {
   paymentMode: PaymentMode;
   publishableKey?: string;
+  social: SocialConfig;
 }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
@@ -115,6 +118,7 @@ export function SantaWizard({
               recipient={draft.recipient}
               onChange={(patch) => setDraft((d) => ({ ...d, recipient: { ...d.recipient, ...patch } }))}
               errors={errors}
+              social={social}
             />
           )}
           {step === 1 && (
