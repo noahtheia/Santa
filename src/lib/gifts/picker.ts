@@ -3,7 +3,8 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import type { RecipientProfile } from "../schema";
 import type { GiftItem, GiftPick } from "../types";
-import { getCatalog, relevance, totalCents } from "./catalog";
+import { maxSubtotalWithinBudget } from "../pricing";
+import { getCatalog, relevance, subtotalCents } from "./catalog";
 
 export class NoGiftFitsError extends Error {}
 
@@ -30,23 +31,25 @@ export async function pickGift(opts: {
   hasEmail: boolean;
 }): Promise<GiftPick> {
   const { recipient, budgetCents, message, hasEmail } = opts;
+  // The budget covers the service fee too, so Santa can spend a little less than it.
+  const giftBudgetCents = maxSubtotalWithinBudget(budgetCents);
   const candidates = await getCatalog().search({
     interests: recipient.interests,
     avoid: recipient.avoid,
-    maxTotalCents: budgetCents,
+    maxSubtotalCents: giftBudgetCents,
     allowDigital: hasEmail,
     limit: MAX_CANDIDATES,
   });
   if (candidates.length === 0) {
     throw new NoGiftFitsError(
       hasEmail
-        ? "Santa couldn't find a gift that fits this budget once shipping is included. Try a larger budget."
-        : "Nothing physical fits this budget once shipping is included. Add the recipient's email so Santa can send a digital gift, or raise the budget.",
+        ? "Santa couldn't find a gift that fits this budget once shipping and the service fee are included. Try a larger budget."
+        : "Nothing physical fits this budget once shipping and the service fee are included. Add the recipient's email so Santa can send a digital gift, or raise the budget.",
     );
   }
 
   if (pickerMode() === "claude") {
-    const pick = await claudePick(candidates, recipient, budgetCents, message);
+    const pick = await claudePick(candidates, recipient, giftBudgetCents, message);
     if (pick) return pick;
   }
   return heuristicPick(candidates, recipient, message);
@@ -82,7 +85,7 @@ let client: Anthropic | undefined;
 async function claudePick(
   candidates: GiftItem[],
   recipient: RecipientProfile,
-  budgetCents: number,
+  giftBudgetCents: number,
   message: string,
 ): Promise<GiftPick | null> {
   client ??= new Anthropic();
@@ -95,12 +98,12 @@ async function claudePick(
       avoid: recipient.avoid,
     },
     senderMessage: message,
-    budgetUsd: (budgetCents / 100).toFixed(2),
+    giftBudgetUsd: (giftBudgetCents / 100).toFixed(2),
     candidates: candidates.map((c) => ({
       id: c.id,
       title: c.title,
       description: c.description,
-      totalUsd: (totalCents(c) / 100).toFixed(2),
+      costWithShippingUsd: (subtotalCents(c) / 100).toFixed(2),
       kind: c.kind,
       tags: c.tags,
     })),

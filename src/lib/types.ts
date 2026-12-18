@@ -1,3 +1,4 @@
+import type { PriceBreakdown } from "./pricing";
 import type { PaymentInput, RecipientProfile, ShippingAddress } from "./schema";
 
 export type GiftKind = "physical" | "digital";
@@ -38,7 +39,8 @@ export interface SantaRecord {
   payment: PaymentInput;
   pick?: GiftPick;
   chargeId?: string;
-  totalCents?: number;
+  /** Set once the card has been charged. */
+  price?: PriceBreakdown;
   orderId?: string;
   estimatedDelivery?: string;
   error?: string;
@@ -59,7 +61,7 @@ export interface PublicSanta {
     giftNote: string;
     pickedBy: GiftPick["pickedBy"];
   };
-  totalCents?: number;
+  price?: PriceBreakdown;
   orderId?: string;
   estimatedDelivery?: string;
   error?: string;
@@ -80,7 +82,7 @@ export function toPublicSanta(s: SantaRecord): PublicSanta {
       giftNote: s.pick.giftNote,
       pickedBy: s.pick.pickedBy,
     },
-    totalCents: s.totalCents,
+    price: s.price,
     orderId: s.orderId,
     estimatedDelivery: s.estimatedDelivery,
     error: s.error,

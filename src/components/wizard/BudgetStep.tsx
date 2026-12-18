@@ -1,5 +1,6 @@
 "use client";
 
+import { SERVICE_FEE_LABEL } from "@/lib/pricing";
 import { cx, Field } from "../ui";
 import type { Errors } from "./draft";
 
@@ -25,8 +26,8 @@ export function BudgetStep({
       <div>
         <h2 className="text-2xl font-bold text-ink">What&apos;s the budget?</h2>
         <p className="mt-1 text-ink-muted">
-          This covers the gift, shipping, and fees. You&apos;re only charged for what Santa actually
-          spends, never more than this.
+          This covers the gift, shipping, and our {SERVICE_FEE_LABEL} service fee. You&apos;re charged
+          for what Santa actually spends plus the fee, and never more than this.
         </p>
       </div>
 

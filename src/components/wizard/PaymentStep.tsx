@@ -6,6 +6,7 @@ import type { Stripe } from "@stripe/stripe-js";
 import { loadStripe } from "@stripe/stripe-js/pure";
 import { useEffect, useState } from "react";
 import type { PaymentMode } from "@/lib/payments";
+import { SERVICE_FEE_LABEL } from "@/lib/pricing";
 import type { PaymentInput } from "@/lib/schema";
 import { Button, formatUsd } from "../ui";
 import type { Errors } from "./draft";
@@ -34,7 +35,8 @@ export function PaymentStep({
         <h2 className="text-2xl font-bold text-ink">Give Santa a card</h2>
         <p className="mt-1 text-ink-muted">
           Your card is saved now and charged once Santa picks the gift: up to{" "}
-          <strong className="text-ink">{formatUsd(budgetCents)}</strong>, and only what the gift costs.
+          <strong className="text-ink">{formatUsd(budgetCents)}</strong>: the gift and shipping, plus a{" "}
+          {SERVICE_FEE_LABEL} service fee.
         </p>
       </div>
 

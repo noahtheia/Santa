@@ -1,7 +1,7 @@
 import { getFulfillment } from "./fulfillment";
-import { totalCents } from "./gifts/catalog";
 import { NoGiftFitsError, pickGift } from "./gifts/picker";
 import { charge, PaymentError, refund } from "./payments";
+import { priceFor, SERVICE_FEE_LABEL } from "./pricing";
 import { updateSanta } from "./store";
 
 /**
@@ -20,20 +20,28 @@ export async function runSecretSanta(id: string): Promise<void> {
       message: santa.message,
       hasEmail: santa.shipTo.email !== "",
     });
-    const total = totalCents(pick.item);
-    if (total > santa.budgetCents) throw new Error(`Pick ${pick.item.id} exceeds the budget`);
+    // Item + shipping + service fee. Checked against the budget again before any money moves.
+    const price = priceFor(pick.item);
+    if (price.totalCents > santa.budgetCents) throw new Error(`Pick ${pick.item.id} exceeds the budget`);
     await updateSanta(id, () => ({ pick }));
 
     chargeId = (
       await charge({
         payment: santa.payment,
-        amountCents: total,
-        description: `Secret Santa gift: ${pick.item.title}`,
+        amountCents: price.totalCents,
+        description: `Secret Santa gift: ${pick.item.title} (incl. ${SERVICE_FEE_LABEL} service fee)`,
         idempotencyKey: `santa-${id}-charge`,
-        metadata: { santaId: id, itemId: pick.item.id },
+        // Shows up on the payment in the Stripe dashboard, so the fee is easy to reconcile.
+        metadata: {
+          santaId: id,
+          itemId: pick.item.id,
+          itemCents: String(price.itemCents),
+          shippingCents: String(price.shippingCents),
+          serviceFeeCents: String(price.serviceFeeCents),
+        },
       })
     ).chargeId;
-    await updateSanta(id, () => ({ chargeId, totalCents: total }));
+    await updateSanta(id, () => ({ chargeId, price }));
 
     const order = await getFulfillment().placeOrder({
       reference: id,

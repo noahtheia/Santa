@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { SERVICE_FEE_LABEL } from "@/lib/pricing";
 import { formatUsd } from "../ui";
 import { budgetCents, type Draft } from "./draft";
 
@@ -37,7 +38,7 @@ export function ReviewStep({ draft, goTo }: { draft: Draft; goTo: (step: number)
           {recipient.avoid && <p className="text-sm text-ink-muted">Avoid: {recipient.avoid}</p>}
         </Row>
         <Row label="Budget" onEdit={() => goTo(1)}>
-          Up to {formatUsd(budgetCents(draft) ?? 0)}, shipping included
+          Up to {formatUsd(budgetCents(draft) ?? 0)}, including shipping and a {SERVICE_FEE_LABEL} service fee
         </Row>
         <Row label="Ship to" onEdit={() => goTo(2)}>
           <p>{shipTo.name}</p>

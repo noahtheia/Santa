@@ -4,7 +4,9 @@ import type { PaymentInput } from "./schema";
 
 /**
  * Payments: the user saves a card once (a Stripe SetupIntent), and the server
- * charges it off-session for the gift Santa picks — never more than the budget.
+ * charges it off-session for the gift Santa picks plus the service fee (see
+ * pricing.ts) — never more than the budget. Charges land in the Stripe
+ * account that owns STRIPE_SECRET_KEY.
  *
  * Without Stripe keys the app runs in "mock" mode and no money moves.
  */

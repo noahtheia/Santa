@@ -6,18 +6,19 @@ import type { GiftItem } from "../types";
  */
 export interface GiftCatalog {
   name: string;
-  /** Candidates whose price + shipping fits `maxTotalCents`, most relevant first. */
+  /** Candidates whose price + shipping fits `maxSubtotalCents`, most relevant first. */
   search(opts: {
     interests: string[];
     avoid: string;
-    maxTotalCents: number;
+    maxSubtotalCents: number;
     /** Digital gifts are delivered by email, so they need a recipient email. */
     allowDigital: boolean;
     limit: number;
   }): Promise<GiftItem[]>;
 }
 
-export const totalCents = (item: GiftItem) => item.priceCents + item.shippingCents;
+/** What Santa spends on an item: price + shipping (before the service fee). */
+export const subtotalCents = (item: GiftItem) => item.priceCents + item.shippingCents;
 
 const words = (s: string) =>
   s
@@ -95,12 +96,12 @@ const MOCK_ITEMS: GiftItem[] = [
 
 export const mockCatalog: GiftCatalog = {
   name: "mock",
-  async search({ interests, avoid, maxTotalCents, allowDigital, limit }) {
-    return MOCK_ITEMS.filter((item) => totalCents(item) <= maxTotalCents)
+  async search({ interests, avoid, maxSubtotalCents, allowDigital, limit }) {
+    return MOCK_ITEMS.filter((item) => subtotalCents(item) <= maxSubtotalCents)
       .filter((item) => allowDigital || item.kind !== "digital")
       .filter((item) => !conflictsWithAvoid(item, avoid))
       .map((item) => ({ item, score: relevance(item, interests) }))
-      .sort((a, b) => b.score - a.score || totalCents(b.item) - totalCents(a.item))
+      .sort((a, b) => b.score - a.score || subtotalCents(b.item) - subtotalCents(a.item))
       .slice(0, limit)
       .map(({ item }) => item);
   },

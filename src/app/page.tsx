@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { GiftIcon } from "@/components/ui";
+import { SERVICE_FEE_LABEL } from "@/lib/pricing";
 
 const STEPS = [
   {
@@ -8,11 +9,11 @@ const STEPS = [
   },
   {
     title: "Set a budget",
-    body: "Start at $1. Santa never spends more than you set, shipping included.",
+    body: `Start at $1. You're never charged more than you set, with shipping and our ${SERVICE_FEE_LABEL} service fee included.`,
   },
   {
     title: "Add a card",
-    body: "Your card is saved securely and only charged for the gift Santa actually buys.",
+    body: `Your card is saved securely and charged only for the gift Santa buys, plus the ${SERVICE_FEE_LABEL} fee.`,
   },
   {
     title: "Santa shops and ships",

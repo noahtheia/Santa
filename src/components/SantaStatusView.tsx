@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { SERVICE_FEE_LABEL, type PriceBreakdown } from "@/lib/pricing";
 import type { PublicSanta } from "@/lib/types";
 import { Card, cx, formatUsd, GiftIcon } from "./ui";
 
@@ -35,7 +36,7 @@ export function SantaStatusView({ initial }: { initial: PublicSanta }) {
 function Shopping({ santa }: { santa: PublicSanta }) {
   const steps = [
     { label: "Picking the perfect gift", done: !!santa.gift },
-    { label: "Paying with your card", done: santa.totalCents !== undefined },
+    { label: "Paying with your card", done: !!santa.price },
     { label: "Placing the order", done: false },
   ];
   const current = steps.findIndex((s) => !s.done);
@@ -112,24 +113,54 @@ function Ordered({
         </Card>
       )}
 
-      <dl className="grid grid-cols-2 gap-4 text-sm">
-        <div className="rounded-2xl border border-ink/10 bg-white p-4">
-          <dt className="text-ink-muted">Charged</dt>
-          <dd className="mt-1 text-lg font-semibold text-ink">
-            {santa.totalCents !== undefined ? formatUsd(santa.totalCents) : "-"}
-            <span className="ml-1 text-sm font-normal text-ink-muted">of {formatUsd(santa.budgetCents)}</span>
-          </dd>
-        </div>
-        <div className="rounded-2xl border border-ink/10 bg-white p-4">
-          <dt className="text-ink-muted">Order</dt>
-          <dd className="mt-1 truncate font-mono text-ink">{santa.orderId}</dd>
-        </div>
-      </dl>
+      {santa.price && <Receipt price={santa.price} budgetCents={santa.budgetCents} orderId={santa.orderId} />}
 
       <Link href="/santa/new" className="self-start text-sm font-semibold text-pine hover:underline">
         Start another Secret Santa →
       </Link>
     </div>
+  );
+}
+
+function Receipt({
+  price,
+  budgetCents,
+  orderId,
+}: {
+  price: PriceBreakdown;
+  budgetCents: number;
+  orderId?: string;
+}) {
+  const rows = [
+    ["Gift", price.itemCents],
+    ["Shipping", price.shippingCents],
+    [`Service fee (${SERVICE_FEE_LABEL})`, price.serviceFeeCents],
+  ] as const;
+  return (
+    <Card className="text-sm">
+      <p className="mb-3 font-medium text-ink-muted">Receipt</p>
+      <dl className="flex flex-col gap-2">
+        {rows.map(([label, cents]) => (
+          <div key={label} className="flex justify-between">
+            <dt className="text-ink-muted">{label}</dt>
+            <dd className="text-ink">{cents === 0 ? "Free" : formatUsd(cents)}</dd>
+          </div>
+        ))}
+        <div className="mt-1 flex items-baseline justify-between border-t border-ink/10 pt-3">
+          <dt className="font-semibold text-ink">Total charged</dt>
+          <dd className="text-lg font-semibold text-ink">
+            {formatUsd(price.totalCents)}
+            <span className="ml-1 text-sm font-normal text-ink-muted">of {formatUsd(budgetCents)} budget</span>
+          </dd>
+        </div>
+        {orderId && (
+          <div className="flex justify-between pt-1">
+            <dt className="text-ink-muted">Order</dt>
+            <dd className="truncate font-mono text-ink">{orderId}</dd>
+          </div>
+        )}
+      </dl>
+    </Card>
   );
 }
 
