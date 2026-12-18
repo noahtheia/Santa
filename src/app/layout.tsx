@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import { GiftIcon } from "@/components/ui";
 import { paymentMode } from "@/lib/payments";
+import { getFulfillment } from "@/lib/providers";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -21,13 +22,18 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  const testMode = paymentMode() === "mock";
+  const banner =
+    paymentMode() === "mock"
+      ? "no cards are charged and no real orders are placed."
+      : !getFulfillment().live
+        ? "orders go to a test store and nothing ships. Use a Stripe test card."
+        : undefined;
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
-        {testMode && (
+        {banner && (
           <div className="bg-gold/20 px-4 py-2 text-center text-sm text-ink">
-            <strong>Test mode:</strong> no cards are charged and no real orders are placed.
+            <strong>Test mode:</strong> {banner}
           </div>
         )}
         <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-5">

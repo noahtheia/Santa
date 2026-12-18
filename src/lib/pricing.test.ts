@@ -54,7 +54,7 @@ describe("catalog + pricing", () => {
       const items = await mockCatalog.search({
         interests: [],
         avoid: "",
-        maxSubtotalCents: maxSubtotalWithinBudget(budget),
+        maxCostCents: maxSubtotalWithinBudget(budget),
         allowDigital: true,
         limit: 100,
       });
@@ -68,7 +68,7 @@ describe("catalog + pricing", () => {
     const items = await mockCatalog.search({
       interests: [],
       avoid: "",
-      maxSubtotalCents: maxSubtotalWithinBudget(MIN_BUDGET_CENTS),
+      maxCostCents: maxSubtotalWithinBudget(MIN_BUDGET_CENTS),
       allowDigital: false,
       limit: 100,
     });
@@ -79,7 +79,7 @@ describe("catalog + pricing", () => {
     const items = await mockCatalog.search({
       interests: [],
       avoid: "",
-      maxSubtotalCents: Infinity,
+      maxCostCents: Infinity,
       allowDigital: true,
       limit: 1000,
     });

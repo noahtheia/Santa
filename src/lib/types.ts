@@ -1,3 +1,4 @@
+import type { FulfillmentState } from "./fulfillment";
 import type { PriceBreakdown } from "./pricing";
 import type { PaymentInput, RecipientProfile, ShippingAddress } from "./schema";
 
@@ -11,6 +12,10 @@ export interface GiftItem {
   shippingCents: number;
   kind: GiftKind;
   tags: string[];
+  /** Variant names to order (e.g. a flavor), when the product needs them. */
+  variants?: string[];
+  /** US states this item can't ship to. */
+  restrictedStates?: string[];
 }
 
 export type SantaStatus =
@@ -43,7 +48,22 @@ export interface SantaRecord {
   price?: PriceBreakdown;
   orderId?: string;
   estimatedDelivery?: string;
+  /** Tracking for a placed order. */
+  fulfillment?: FulfillmentInfo;
+  /** Set once a refund for a canceled or refunded order has been claimed, so it happens once. */
+  refundedAt?: string;
   error?: string;
+}
+
+export interface FulfillmentInfo {
+  /** The provider the order was placed with ("goody" or "mock"). */
+  provider: string;
+  state: FulfillmentState;
+  carrier?: string;
+  /** ISO 8601 estimated delivery from the partner. */
+  eta?: string;
+  /** Last time the partner was asked about this order. */
+  checkedAt?: string;
 }
 
 /** What the status page and GET API expose: no street address, no payment ids. */
@@ -64,6 +84,7 @@ export interface PublicSanta {
   price?: PriceBreakdown;
   orderId?: string;
   estimatedDelivery?: string;
+  shipping?: { state: FulfillmentState; carrier?: string; eta?: string };
   error?: string;
 }
 
@@ -85,6 +106,11 @@ export function toPublicSanta(s: SantaRecord): PublicSanta {
     price: s.price,
     orderId: s.orderId,
     estimatedDelivery: s.estimatedDelivery,
+    shipping: s.fulfillment && {
+      state: s.fulfillment.state,
+      carrier: s.fulfillment.carrier,
+      eta: s.fulfillment.eta,
+    },
     error: s.error,
   };
 }

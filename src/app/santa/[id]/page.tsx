@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SantaStatusView } from "@/components/SantaStatusView";
 import { Card } from "@/components/ui";
+import { refreshFulfillment } from "@/lib/order-updates";
 import { getSanta } from "@/lib/store";
 import { toPublicSanta } from "@/lib/types";
 
@@ -26,5 +27,5 @@ async function SantaLoader({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const santa = await getSanta(id);
   if (!santa) notFound();
-  return <SantaStatusView initial={toPublicSanta(santa)} />;
+  return <SantaStatusView initial={toPublicSanta(await refreshFulfillment(santa))} />;
 }

@@ -4,7 +4,8 @@ import { CLAUDE_MODEL, claudeConfigured, FALLBACK_OPTIONS, getClaude, logClaudeE
 import type { RecipientProfile } from "../schema";
 import type { GiftItem, GiftPick } from "../types";
 import { maxSubtotalWithinBudget } from "../pricing";
-import { getCatalog, relevance, subtotalCents } from "./catalog";
+import { getCatalog } from "../providers";
+import { relevance, subtotalCents } from "./catalog";
 
 export class NoGiftFitsError extends Error {}
 
@@ -26,6 +27,9 @@ export async function pickGift(opts: {
   budgetCents: number;
   message: string;
   hasEmail: boolean;
+  shipState?: string;
+  /** Items ruled out already, e.g. because their live quote was over budget. */
+  excludeIds?: string[];
 }): Promise<GiftPick> {
   const { recipient, budgetCents, message, hasEmail } = opts;
   // The budget covers the service fee too, so Santa can spend a little less than it.
@@ -33,15 +37,17 @@ export async function pickGift(opts: {
   const candidates = await getCatalog().search({
     interests: recipient.interests,
     avoid: recipient.avoid,
-    maxSubtotalCents: giftBudgetCents,
+    maxCostCents: giftBudgetCents,
     allowDigital: hasEmail,
     limit: MAX_CANDIDATES,
+    shipState: opts.shipState,
+    excludeIds: opts.excludeIds,
   });
   if (candidates.length === 0) {
     throw new NoGiftFitsError(
       hasEmail
-        ? "Santa couldn't find a gift that fits this budget once shipping and the service fee are included. Try a larger budget."
-        : "Nothing physical fits this budget once shipping and the service fee are included. Add the recipient's email so Santa can send a digital gift, or raise the budget.",
+        ? "Santa couldn't find a gift that fits this budget once shipping, tax and the service fee are included. Try a larger budget."
+        : "Nothing fits this budget once shipping, tax and the service fee are included. Try a larger budget, or add the recipient's email so Santa can consider digital gifts.",
     );
   }
 

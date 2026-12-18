@@ -70,7 +70,7 @@ export function DeliveryStep({
             label="Recipient's email (optional)"
             htmlFor="ship-email"
             error={errors["shipTo.email"]}
-            hint="Needed for digital gifts. We only use it to deliver the gift."
+            hint="Needed for digital gifts. Otherwise we only use it for delivery updates, never marketing."
           >
             <TextInput {...field("email")} type="email" autoComplete="off" />
           </Field>

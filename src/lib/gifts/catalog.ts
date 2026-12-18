@@ -1,20 +1,47 @@
 import type { GiftItem } from "../types";
 
 /**
- * Where gift candidates come from. Today this is a hard-coded mock catalog;
- * a real implementation would search a fulfillment partner's product catalog.
+ * Where gift candidates come from: the mock catalog below, or Goody's catalog
+ * (src/lib/goody/catalog.ts) when GOODY_API_KEY is set.
  */
 export interface GiftCatalog {
   name: string;
-  /** Candidates whose price + shipping fits `maxSubtotalCents`, most relevant first. */
-  search(opts: {
-    interests: string[];
-    avoid: string;
-    maxSubtotalCents: number;
-    /** Digital gifts are delivered by email, so they need a recipient email. */
-    allowDigital: boolean;
-    limit: number;
-  }): Promise<GiftItem[]>;
+  /** Candidates whose estimated cost fits `maxCostCents`, most relevant first. */
+  search(opts: GiftSearch): Promise<GiftItem[]>;
+}
+
+export interface GiftSearch {
+  interests: string[];
+  avoid: string;
+  /** The most Santa can spend before the service fee (see maxSubtotalWithinBudget). */
+  maxCostCents: number;
+  /** Digital gifts are delivered by email, so they need a recipient email. */
+  allowDigital: boolean;
+  limit: number;
+  /** Two-letter state the gift ships to; items restricted there are left out. */
+  shipState?: string;
+  /** Items already ruled out, e.g. because a live quote came in over budget. */
+  excludeIds?: string[];
+}
+
+/** Rank items for a search: drop what doesn't fit, most relevant (then priciest) first. */
+export function rankItems(
+  items: GiftItem[],
+  opts: GiftSearch,
+  estimatedCost: (item: GiftItem) => number = subtotalCents,
+): GiftItem[] {
+  const excluded = new Set(opts.excludeIds ?? []);
+  const state = opts.shipState?.toUpperCase();
+  return items
+    .filter((item) => !excluded.has(item.id))
+    .filter((item) => estimatedCost(item) <= opts.maxCostCents)
+    .filter((item) => opts.allowDigital || item.kind !== "digital")
+    .filter((item) => !state || !item.restrictedStates?.includes(state))
+    .filter((item) => !conflictsWithAvoid(item, opts.avoid))
+    .map((item) => ({ item, score: relevance(item, opts.interests) }))
+    .sort((a, b) => b.score - a.score || subtotalCents(b.item) - subtotalCents(a.item))
+    .slice(0, opts.limit)
+    .map(({ item }) => item);
 }
 
 /** What Santa spends on an item: price + shipping (before the service fee). */
@@ -95,17 +122,8 @@ const MOCK_ITEMS: GiftItem[] = [
 
 export const mockCatalog: GiftCatalog = {
   name: "mock",
-  async search({ interests, avoid, maxSubtotalCents, allowDigital, limit }) {
-    return MOCK_ITEMS.filter((item) => subtotalCents(item) <= maxSubtotalCents)
-      .filter((item) => allowDigital || item.kind !== "digital")
-      .filter((item) => !conflictsWithAvoid(item, avoid))
-      .map((item) => ({ item, score: relevance(item, interests) }))
-      .sort((a, b) => b.score - a.score || subtotalCents(b.item) - subtotalCents(a.item))
-      .slice(0, limit)
-      .map(({ item }) => item);
+  async search(opts) {
+    return rankItems(MOCK_ITEMS, opts);
   },
 };
 
-export function getCatalog(): GiftCatalog {
-  return mockCatalog;
-}

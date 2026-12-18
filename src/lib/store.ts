@@ -70,3 +70,8 @@ export function updateSanta(
     return next;
   });
 }
+
+/** Find the Secret Santa a partner order belongs to (a scan; fine for the dev store). */
+export async function findSantaByOrderId(orderId: string): Promise<SantaRecord | undefined> {
+  return Object.values(await readAll()).find((s) => s.orderId === orderId);
+}

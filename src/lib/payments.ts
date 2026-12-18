@@ -21,6 +21,11 @@ export function paymentMode(): PaymentMode {
     : "mock";
 }
 
+/** True when the Stripe key moves real money (a live key, not a test key). */
+export function paymentsLive(): boolean {
+  return paymentMode() === "stripe" && /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY ?? "");
+}
+
 let stripe: Stripe | undefined;
 function getStripe(): Stripe {
   const key = process.env.STRIPE_SECRET_KEY;
@@ -108,5 +113,6 @@ export async function charge(opts: {
 
 export async function refund(chargeId: string): Promise<void> {
   if (chargeId.startsWith("mock_")) return;
-  await getStripe().refunds.create({ payment_intent: chargeId });
+  // Keyed on the charge, so a retried or duplicate refund is a no-op instead of an error.
+  await getStripe().refunds.create({ payment_intent: chargeId }, { idempotencyKey: `refund-${chargeId}` });
 }

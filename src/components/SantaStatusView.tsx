@@ -7,20 +7,25 @@ import type { PublicSanta } from "@/lib/types";
 import { Card, cx, formatUsd, GiftIcon } from "./ui";
 
 const POLL_MS = 1500;
+/** Once ordered, check for shipping news now and then (the server throttles partner calls). */
+const TRACKING_POLL_MS = 60_000;
 
 export function SantaStatusView({ initial }: { initial: PublicSanta }) {
   const [santa, setSanta] = useState(initial);
   const [revealed, setRevealed] = useState(false);
   const inProgress = santa.status === "pending" || santa.status === "shopping";
+  const inTransit =
+    santa.status === "ordered" && !!santa.shipping && santa.shipping.state !== "delivered";
+  const pollMs = inProgress ? POLL_MS : inTransit ? TRACKING_POLL_MS : undefined;
 
   useEffect(() => {
-    if (!inProgress) return;
+    if (!pollMs) return;
     const timer = setInterval(async () => {
       const res = await fetch(`/api/santas/${santa.id}`, { cache: "no-store" });
       if (res.ok) setSanta(await res.json());
-    }, POLL_MS);
+    }, pollMs);
     return () => clearInterval(timer);
-  }, [inProgress, santa.id]);
+  }, [pollMs, santa.id]);
 
   return (
     <div className="mx-auto w-full max-w-2xl px-6 pb-16">
@@ -78,14 +83,13 @@ function Ordered({
   onReveal: () => void;
 }) {
   const gift = santa.gift;
+  const { label, detail } = shippingStatus(santa);
   return (
     <div className="flex flex-col gap-6">
       <Card>
-        <p className="text-sm font-semibold uppercase tracking-widest text-santa-red">On its way</p>
+        <p className="text-sm font-semibold uppercase tracking-widest text-santa-red">{label}</p>
         <h1 className="mt-2 text-3xl font-bold text-ink">Santa found a gift for {santa.recipientName}!</h1>
-        <p className="mt-2 text-ink-muted">
-          {santa.estimatedDelivery} · Shipping to {santa.shipToCityState}
-        </p>
+        <p className="mt-2 text-ink-muted">{detail}</p>
 
         {gift &&
           (revealed ? (
@@ -108,7 +112,7 @@ function Ordered({
 
       {gift && revealed && (
         <Card className="border-gold/40 bg-[#fffdf7]">
-          <p className="mb-2 text-sm font-medium text-ink-muted">The note in the box</p>
+          <p className="mb-2 text-sm font-medium text-ink-muted">Santa&apos;s note</p>
           <p className="whitespace-pre-line font-serif text-lg leading-8 text-ink">{gift.giftNote}</p>
         </Card>
       )}
@@ -122,6 +126,38 @@ function Ordered({
   );
 }
 
+const ETA_FORMAT = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
+/** "Arriving Tue, Dec 23" for a date the partner sent, or undefined if it isn't one. */
+function arriving(eta: string | undefined): string | undefined {
+  if (!eta) return undefined;
+  const when = Date.parse(eta);
+  return Number.isNaN(when) ? undefined : `Arriving ${ETA_FORMAT.format(when)}`;
+}
+
+function shippingStatus(santa: PublicSanta): { label: string; detail: string } {
+  const shipping = santa.shipping;
+  const to = santa.shipToCityState;
+  const via = shipping?.carrier ? ` with ${shipping.carrier}` : "";
+  const eta = arriving(shipping?.eta);
+  switch (shipping?.state) {
+    case "delivered":
+      return { label: "Delivered", detail: `Delivered to ${to}` };
+    case "shipped":
+      return { label: "Shipped", detail: [`Shipped${via} to ${to}`, eta].filter(Boolean).join(" · ") };
+    default:
+      return {
+        label: "On its way",
+        detail: `${eta ?? santa.estimatedDelivery ?? "We'll update this page when it ships"} · Shipping to ${to}`,
+      };
+  }
+}
+
 function Receipt({
   price,
   budgetCents,
@@ -131,11 +167,13 @@ function Receipt({
   budgetCents: number;
   orderId?: string;
 }) {
-  const rows = [
+  const rows: [string, number][] = [
     ["Gift", price.itemCents],
     ["Shipping", price.shippingCents],
-    [`Service fee (${SERVICE_FEE_LABEL})`, price.serviceFeeCents],
-  ] as const;
+  ];
+  if (price.handlingCents) rows.push(["Handling", price.handlingCents]);
+  if (price.taxCents) rows.push(["Sales tax", price.taxCents]);
+  rows.push([`Service fee (${SERVICE_FEE_LABEL})`, price.serviceFeeCents]);
   return (
     <Card className="text-sm">
       <p className="mb-3 font-medium text-ink-muted">Receipt</p>
